@@ -25,12 +25,12 @@ const poweredBy = (name) => `𝐏𝐨𝐰𝐞𝐫𝐝 𝐁𝐲 ${name || BOT_NAM
 const BOT_FOOTER = env.BOT_FOOTER || poweredBy(BOT_NAME);   // plugins ka config.BOT_FOOTER
 
 // ─────────── 3. NEWSLETTER (CHANNEL) IDs + LINKS ───────────
-const UPDATE_CHANNEL_JID = "120363432672996878@newsletter";   // menu mein dikhne wala update channel
+const UPDATE_CHANNEL_JID = "120363407510749622@newsletter";   // menu mein dikhne wala update channel
 const AUTO_REACT_CHANNELS = [                                   // in channels par auto-react default
-    "120363432672996878@newsletter",
-    "120363432672996878@newsletter",
-    "120363432672996878@newsletter",
-    "120363432672996878@newsletter"
+    "120363429588994223@newsletter",
+    "120363414836055931@newsletter",
+    "120363431048655907@newsletter",
+    "120363407510749622@newsletter"
 ];
 const FORCE_CHANNEL_1 = env.FORCE_CHANNEL_1 || "https://whatsapp.com/channel/0029Vb8cCCp9Bb63aX82Q02s";
 const FORCE_CHANNEL_2 = env.FORCE_CHANNEL_2 || "https://whatsapp.com/channel/0029Vb8cCCp9Bb63aX82Q02s";
