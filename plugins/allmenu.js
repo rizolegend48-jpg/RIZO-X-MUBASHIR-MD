@@ -187,6 +187,20 @@ const LIST_ORDER = ["main", "rizo", "general", "group", "download", "music", "au
 
 const ORDER = LIST_ORDER;
 
+
+// Har .menu ke baad links ka message (picker ne khud links daale ho to duplicate nahi)
+async function withMenuLinks(conn, mek, fn) {
+    const res = await fn();
+    try {
+        const picked = global.__menuPickerSent && global.__menuPickerSent === (mek && mek.key && mek.key.id);
+        if (!picked) {
+            const { menuLinksText } = require('../lib/menupicker');
+            await conn.sendMessage(mek.key.remoteJid, { text: menuLinksText(false) }, { quoted: mek });
+        }
+    } catch (_) {}
+    return res;
+}
+
 cmd({
     pattern: "menu",
     alias: ["m", "help", "allmenu", "fullmenu", "commandlist"],
@@ -195,7 +209,7 @@ cmd({
     category: "system",
     react: "⚡",
     filename: __filename,
-}, async (conn, mek, m, ctx) => {
+}, async (conn, mek, m, ctx) => { return withMenuLinks(conn, mek, async () => {
     const from = ctx.from || m.chat;
     try {
         try { Promise.resolve(conn.sendPresenceUpdate("composing", from)).catch(() => {}); } catch (_) {}
@@ -228,7 +242,10 @@ cmd({
         // Fail ho to purana text menu chalega.
         const CAT_ALIAS = { misc: "utility", anime: "utility", games: "utility", emotions: "utility", system: "utility", settings: "extra", love: "extra", owner: "rizo", main: "rizo", image: "tools", videoedit: "videoediting", editing: "videoediting", ve: "videoediting" };
         const wantedEarly = String(ctx.text || ctx.q || (ctx.args || []).join(" ") || "").trim().toLowerCase().replace(/^\S+/, w => (grouped[w] ? w : (CAT_ALIAS[w] || w))); // asli category ho to alias nahi lagta (ANIME -> anime hi khule)
+        // MENU_BUTTONS=off (Railway env) -> buttons/carousel skip, seedha text menu
+        const MENU_BUTTONS_OFF = String(process.env.MENU_BUTTONS || "").trim().toLowerCase() === "off";
         try {
+            if (MENU_BUTTONS_OFF) throw new Error("buttons off");
             const cm = require("./carousel-menu");
             const parts = wantedEarly.split(/\s+/).filter(Boolean);
             const wantsText = ["allmenu", "fullmenu", "commandlist"].includes(String(ctx.command || "").toLowerCase());
@@ -347,7 +364,7 @@ cmd({
         console.error("AllMenu Error:", e);
         try { await ctx.reply("❌ Menu error: " + e.message); } catch (_) {}
     }
-});
+}); });
 
 // ═══════════════════════════════════════════════════════════
 //  📋 SARI COMMANDS KI LIST — har line seedhi text hai, jahan chahein khud badlein
