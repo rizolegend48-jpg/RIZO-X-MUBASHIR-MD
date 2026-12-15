@@ -1035,6 +1035,11 @@ async function arslanPair(number, res = null, opts = {}) {
                 // 💫 Auto channel react — host ke channel par nayi post aate hi har session react kare
                 try { require('./lib/auto-chreact').handle(conn, mek); } catch (_) {}
 
+                // 🔎 DEBUG: button/list click aaya ya nahi (logs mein [CLICK] dikhega)
+                try {
+                    const _ck = Object.keys(mek.message || {}).find(k => /buttonsResponse|listResponse|interactiveResponse|templateButtonReply/.test(k));
+                    if (_ck) console.log('[CLICK] type=' + _ck + ' fromMe=' + !!mek.key.fromMe + ' id=' + extractTextBody(mek.message).slice(0, 80));
+                } catch (_) {}
                 // ═══════════════════════════════════════════
                 //  🛑 LOOP GUARD #2 — Bot ke khud ke messages skip
                 //  (sirf commands allow karo agar fromMe ho)
