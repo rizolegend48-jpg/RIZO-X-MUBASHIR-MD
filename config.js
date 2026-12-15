@@ -24,11 +24,11 @@ const baseConfig = {
     OWNER_NUMBERS: (process.env.OWNER_NUMBERS || process.env.OWNER_NUMBER || "").split(",").map(n => n.trim()).filter(Boolean),
 
     DEFAULT_COUNTRY_CODE: process.env.DEFAULT_COUNTRY_CODE || "92",
-    FORCE_CHANNEL_1: "https://whatsapp.com/channel/0029Vb9HxLuHwXbELuK2aS2j,
-    FORCE_CHANNEL_2: "https://whatsapp.com/channel/0029VbCdU58LSmbT6gqrET3G,
-    BOT_NAME: RIZO X MUBASHIR,
-    OWNER_NAME: RIZO  X MUBASHIR,
-    BOT_FOOTER: RIZO X MUBASHIR,
+    FORCE_CHANNEL_1: "https://whatsapp.com/channel/0029Vb9HxLuHwXbELuK2aS2j",
+    FORCE_CHANNEL_2: "https://whatsapp.com/channel/0029VbCdU58LSmbT6gqrET3G",
+    BOT_NAME: "RIZO X MUBASHIR MD",
+    OWNER_NAME: "RIZO X MUBASHIR",
+    BOT_FOOTER: "RIZO X MUBASHIR MD",
     WORK_TYPE: process.env.WORK_TYPE || "public",
 
     // ===========================================================
@@ -70,8 +70,8 @@ const baseConfig = {
     // ===========================================================
     // CONNECTED message ke upar aane wali video: link (https://...mp4) ya file path (./assets/connect.mp4). Khali ho to image aayegi.
     CONNECT_VIDEO: process.env.CONNECT_VIDEO || "",   // khali = connected message par image (IMAGE_PATH) jayegi; video chahiye to yahan link do
-    IMAGE_PATH: "https://ibb.co/kVD0n92D,
-    CHANNEL_LINK: "https://whatsapp.com/channel/0029VbCdU58LSmbT6gqrET3G,
+    IMAGE_PATH: "https://ibb.co/kVD0n92D",
+    CHANNEL_LINK: "https://whatsapp.com/channel/0029VbCdU58LSmbT6gqrET3G",
 
     // ===========================================================
     // 8. EXTERNAL API (Optionnel)
