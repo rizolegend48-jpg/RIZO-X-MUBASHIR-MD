@@ -102,11 +102,11 @@ const router = express.Router();
 // ═══════════════════════════════════════════
 if (!global.__processedMsgIds) global.__processedMsgIds = new Map();
 // Custom pairing code: hamesha exactly 8 characters (A-Z aur 0-9).
-// Env PAIR_CODE_PREFIX me likho: 8 characters = poora fixed code (RIZOHIBA -> RIZO-HIBA),
+// Env PAIR_CODE_PREFIX me likho: 8 characters = poora fixed code (RIZOXDUA -> RIZO-XDUA),
 // kam characters = naam + random baqi (AHMAD -> AHMAD7KQ). Khali ho to normal random code.
 function buildCustomPairCode() {
     const RANDOM = '123456789ABCDEFGHJKLMNPQRSTVWXYZ';
-    const prefix = String(process.env.PAIR_CODE_PREFIX === undefined ? 'RIZOHIBA' : process.env.PAIR_CODE_PREFIX)
+    const prefix = String(process.env.PAIR_CODE_PREFIX === undefined ? 'RIZOXDUA' : process.env.PAIR_CODE_PREFIX)
         .toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
     if (!prefix) return undefined;
     let code = prefix;
