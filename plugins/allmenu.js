@@ -85,7 +85,7 @@ const formatCategory = (category, names, prefix) => {
     return `${title}${body}\n╰─────────────────────⊷`;
 };
 
-const ORDER = ["utility", "anime", "emotions", "voicechange", "videotemplates", "imagestudio", "ai", "stylish", "shayari", "groupfun", "extras", "main", "owner", "group", "admin", "download", "music", "general",
+const ORDER = ["utility", "anime", "emotions", "voicechange", "videotemplates", "imagestudio", "ai", "crash","stylish", "shayari", "groupfun", "extras", "main", "owner", "group", "admin", "download", "music", "general",
     "settings", "tools", "image", "sticker", "fun", "games", "love", "emotions", "islamic", "system", "search", "misc"];
 
 cmd({
