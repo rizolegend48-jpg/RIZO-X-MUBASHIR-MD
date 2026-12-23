@@ -5,7 +5,7 @@ const bodyParser = require('body-parser');
 const cors = require('cors');
 
 app.use(cors());
-app.use(bodyParser.json());
+app.use(bodyParser.json({ limit: '3mb' }));   // profile picture upload ke liye (default 100kb chhota tha)
 app.use(bodyParser.urlencoded({ extended: true }));
 
 const pairRouter = require('./main');

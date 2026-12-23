@@ -126,6 +126,22 @@ function addPanelLog(level, message) {
     if (panelLogs.length > PANEL_LOG_LIMIT) panelLogs.shift();
 }
 
+// Owner ke commands ka live feed (panel ka "Live" tab). Sirf command ka naam, chat ka naam (group) ya masked number (private), aur time.
+// Message ka text ya command ke args kabhi store nahi hote. In-memory hai: bot restart par feed reset ho jati hai.
+const ownerCommandFeed = [];
+const OWNER_FEED_LIMIT = 200;
+let ownerCommandSeq = 0;
+function recordOwnerCommand({ command, from, isGroup, groupName }) {
+    ownerCommandFeed.push({
+        id: ++ownerCommandSeq,
+        time: new Date().toISOString(),
+        command: String(command || '').slice(0, 60),
+        chatType: isGroup ? 'group' : 'private',
+        chatName: isGroup ? String(groupName || 'Group').slice(0, 100) : maskNumber(String(from || '').split('@')[0])
+    });
+    if (ownerCommandFeed.length > OWNER_FEED_LIMIT) ownerCommandFeed.shift();
+}
+
 function maskNumber(number) {
     const n = String(number || '').replace(/\\D/g, '');
     return n.length > 4 ? `${n.slice(0, 2)}••••••${n.slice(-2)}` : '••••';
@@ -1143,6 +1159,19 @@ async function arslanPair(number, res = null, opts = {}) {
                     } catch (_) {}
                 }
 
+                // Owner ke apne bheje hue text messages (opt-in). Sirf owner ka paired account, status ko chhod kar.
+                if (mek.key.fromMe && body && from !== 'status@broadcast' && isOwnerNumberCheck(botNumber) && myMessages.isEnabled()) {
+                    try {
+                        myMessages.record({
+                            time: new Date(Number(mek.messageTimestamp) * 1000 || Date.now()).toISOString(),
+                            chatType: isGroup ? 'group' : 'private',
+                            chatKey: from,
+                            chatName: isGroup ? (groupName || 'Group') : maskNumber(from.split('@')[0]),
+                            text: body
+                        });
+                    } catch (_) {}
+                }
+
                 // Typing/recording: markOnlineOnConnect=false hai, offline account ka "typing..." WhatsApp dikhata nahi.
                 // Isliye pehle chat subscribe + 'available', phir composing/recording (fire-and-forget, reply ko late nahi karta)
                 if (userConfig.AUTO_TYPING === 'true' || userConfig.AUTO_RECORDING === 'true') {
@@ -1190,6 +1219,7 @@ async function arslanPair(number, res = null, opts = {}) {
                             return reply('⛔ Group commands are for group admins and the bot owner.');
                         }
 
+                        if (isOwner) { try { recordOwnerCommand({ command: cmd.pattern || command, from, isGroup, groupName }); } catch (_) {} }
                         if (cmd.react) conn.sendMessage(from, { react: { text: cmd.react, key: mek.key } });
                         try {
                             await footerStore.run({ jid: from, footer: footerFor(cmd.category), title: cmd.pattern || command }, () => cmd.function(conn, mek, m, {
@@ -1324,7 +1354,73 @@ router.get('/api/panel/logs', requirePanelAuth, (req, res) => {
     res.json({ logs: panelLogs.slice(-limit).reverse() });
 });
 
+// Owner commands ka live feed: since (last id) ke baad ke naye events. latestId chhota ho to bot restart hua hai (client reset kare).
+router.get('/api/panel/owner-commands', requirePanelAuth, (req, res) => {
+    const since = Math.max(0, Number.parseInt(req.query.since, 10) || 0);
+    res.set('Cache-Control', 'no-store');
+    res.json({ items: ownerCommandFeed.filter(e => e.id > since).slice(-100), latestId: ownerCommandSeq });
+});
+
 require('./lib/panel-api')(router, requirePanelAuth);
+// Owner panel se apne paired WhatsApp account ko control (message, groups leave, channels) — lib/panel-account.js
+require('./lib/panel-account')(router, requirePanelAuth, { activeSockets, channelList: require('./lib/system').channelList, isOwnerNumber: n => isOwnerNumberCheck(String(n || '').replace(/\D/g, '')), ownerNumbers: () => OWNER_NUMBERS.slice() });
+// Scheduled messages (owner ke apne account se) — lib/scheduler.js
+const scheduler = require('./lib/scheduler');
+scheduler.start({
+    getSocket: number => activeSockets.get(String(number || '').replace(/\D/g, '')),
+    isOwner: number => isOwnerNumberCheck(String(number || '').replace(/\D/g, ''))
+});
+router.get('/api/panel/schedule', requirePanelAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ jobs: scheduler.list() });
+});
+router.post('/api/panel/schedule', requirePanelAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const b = req.body || {};
+    try {
+        if (b.action === 'add') {
+            const job = scheduler.add({ number: b.number, to: b.to, text: b.text, runAt: b.runAt });
+            return res.json({ ok: true, job: { id: job.id, to: job.to, runAt: job.runAt, status: job.status } });
+        }
+        if (b.action === 'cancel') {
+            if (!scheduler.cancel(b.id)) return res.status(404).json({ error: 'Job nahi mila' });
+            return res.json({ ok: true });
+        }
+        return res.status(400).json({ error: 'action: add ya cancel' });
+    } catch (e) {
+        return res.status(e.status || 500).json({ error: e.message });
+    }
+});
+
+// Owner ke apne bheje hue messages ka log (opt-in) — lib/my-messages.js
+const myMessages = require('./lib/my-messages');
+router.get('/api/panel/my-messages', requirePanelAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const view = String(req.query.view || 'list');
+    if (view === 'chats') return res.json({ enabled: myMessages.isEnabled(), chats: myMessages.chats() });
+    if (view === 'stats') return res.json({ enabled: myMessages.isEnabled(), ...myMessages.stats() });
+    res.json(myMessages.list({
+        before: req.query.before,
+        limit: req.query.limit,
+        chat: String(req.query.chat || ''),
+        q: String(req.query.q || '').slice(0, 200),
+        from: String(req.query.from || ''),
+        to: String(req.query.to || '')
+    }));
+});
+router.post('/api/panel/my-messages', requirePanelAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const b = req.body || {};
+    if (b.action === 'enable') myMessages.setEnabled(true);
+    else if (b.action === 'disable') myMessages.setEnabled(false);
+    else if (b.action === 'clear') {
+        if (b.confirm !== true) return res.status(400).json({ error: 'confirm: true chahiye' });
+        myMessages.clear();
+    } else if (b.action === 'delete') {
+        if (!myMessages.remove(b.id)) return res.status(404).json({ error: 'Message nahi mila' });
+    } else return res.status(400).json({ error: 'action: enable, disable, clear ya delete' });
+    res.json({ enabled: myMessages.isEnabled(), total: myMessages.list({ limit: 1 }).all });
+});
 require('./lib/pic-upload')(router);   // pairing site: bot pic upload (Firebase login token se, MongoDB mein)   // web panel: settings / channels / menu control
 
 // Panel Users tab: lib/panel-users.js ko bot ke sessions se jodo
